@@ -24,15 +24,50 @@ body {
     background-color: var(--bg-color);
     color: var(--text-primary);
     font-family: 'Inter', sans-serif;
-    width: 550px; /* Widen for 36 columns */
-    height: 600px;
-    overflow-y: auto;
-    overflow-x: hidden;
+    
+    /* FIX: Force the popup to open at this size */
+    min-width: 760px;
+    min-height: 580px;
+    
+    /* Layout for New Tab (Centering) */
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
 }
 
-/* --- Header & Layout --- */
+/* Make the grid look like a floating card */
 .main-layout {
-    padding: 16px;
+    width: 100%;
+    max-width: 800px; /* Keeps the grid from stretching too wide */
+    max-height: 90vh; /* Prevents it from being too tall */
+    
+    background-color: #1a1a1a; /* Slightly lighter than background for "Card" effect */
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5); /* Nice deep shadow */
+    
+    overflow-y: auto; /* Scroll inside the card if needed */
+    display: flex;
+    flex-direction: column;
+}
+
+/* Adjust the grid to fill the card */
+.grid-container {
+    display: grid;
+    grid-template-columns: repeat(36, 1fr);
+    gap: 4px; /* Slightly bigger gap for full screen */
+    justify-items: center;
+    padding: 10px;
+    margin-top: 20px;
+}
+
+.dot {
+    /* Slightly larger dots for full screen impact */
+    width: 12px; 
+    height: 12px; 
 }
 
 header {
@@ -230,4 +265,25 @@ button {
 
 #save-btn {
     width: 100%; background: var(--text-primary); color: var(--bg-color); padding: 12px; font-size: 1rem;
+}
+
+/* --- Footer Credits --- */
+.credits {
+    margin-top: 15px;
+    font-size: 0.75rem;
+    color: #666;
+    text-align: center;
+    width: 100%;
+}
+
+.credits a {
+    color: #888;
+    text-decoration: none;
+    border-bottom: 1px dotted #888;
+    transition: color 0.2s;
+}
+
+.credits a:hover {
+    color: var(--c-freewill); /* Highlights white on hover */
+    border-bottom-style: solid;
 }
