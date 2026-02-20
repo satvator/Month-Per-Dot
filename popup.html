@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Month per Dot</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <span class="stat-label">Life Spent</span>
+                    <span class="stat-value" id="progress-percent">0%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Awake Hours Left</span>
+                    <span class="stat-value" id="awake-left">0</span>
+                </div>
+                <button id="settings-btn" class="icon-btn">⚙️</button>
+            </div>
+        </header>
+
+        <div id="life-grid" class="grid-container"></div>
+
+        <div id="settings-panel" class="settings-panel hidden">
+            <h3>Configuration</h3>
+            
+            <label>Date of Birth</label>
+            <input type="date" id="dob-input">
+
+            <label>Expected Lifespan (Years)</label>
+            <input type="number" id="lifespan-input" value="90" min="1" max="120">
+
+            <label>Avg Sleep (Hours/Day)</label>
+            <input type="number" id="sleep-input" value="8" min="0" max="23">
+
+            <button id="save-btn">Save & Render</button>
+        </div>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>

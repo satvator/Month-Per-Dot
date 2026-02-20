@@ -1,0 +1,168 @@
+:root {
+    --bg-color: #121212;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0a0;
+    --accent: #ffffff;
+    --dot-past: #e0e0e0;
+    --dot-future: #333333;
+    --dot-hover: #ffffff;
+    --grid-gap: 4px;
+    --dot-size: 8px;
+}
+
+body {
+    margin: 0;
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    width: 400px; /* Fixed width for extension popup */
+    height: 600px;
+    overflow-y: auto;
+}
+
+.app-container {
+    padding: 16px;
+}
+
+/* Header & Stats */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #333;
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-label {
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.stat-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.icon-btn:hover {
+    opacity: 1;
+}
+
+/* The Grid */
+.grid-container {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr); /* 12 Months */
+    gap: var(--grid-gap);
+    margin-bottom: 20px;
+}
+
+.dot {
+    width: var(--dot-size);
+    height: var(--dot-size);
+    border-radius: 50%;
+    background-color: transparent;
+    border: 1px solid var(--dot-future);
+    box-sizing: border-box;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.1s;
+}
+
+.dot:hover {
+    transform: scale(1.5);
+    border-color: var(--dot-hover);
+    z-index: 10;
+}
+
+/* Dot States */
+.dot.past {
+    background-color: var(--dot-past);
+    border-color: var(--dot-past);
+}
+
+.dot.current {
+    border-color: var(--dot-future);
+    /* SVG will handle the fill */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible; /* Allow SVG to fit */
+}
+
+/* Tooltip (Custom implementation for cleaner look) */
+.dot::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 150%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #333;
+    color: #fff;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 20;
+}
+
+.dot:hover::after {
+    opacity: 1;
+}
+
+/* Settings Panel */
+.settings-panel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-color);
+    padding: 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    z-index: 100;
+}
+
+.settings-panel.hidden {
+    display: none;
+}
+
+input {
+    background: #222;
+    border: 1px solid #444;
+    color: white;
+    padding: 8px;
+    border-radius: 4px;
+}
+
+button#save-btn {
+    background: var(--dot-past);
+    color: black;
+    border: none;
+    padding: 10px;
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+}
