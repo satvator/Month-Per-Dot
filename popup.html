@@ -7,38 +7,49 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="app-container">
+    <div class="main-layout">
         <header>
-            <div class="stats-row">
-                <div class="stat-item">
-                    <span class="stat-label">Life Spent</span>
-                    <span class="stat-value" id="progress-percent">0%</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label">Awake Hours Left</span>
-                    <span class="stat-value" id="awake-left">0</span>
-                </div>
-                <button id="settings-btn" class="icon-btn">⚙️</button>
-            </div>
+            <h2>Your Life in Blocks</h2>
+            <button id="settings-btn">⚙️ Customize</button>
         </header>
-
+        
         <div id="life-grid" class="grid-container"></div>
+    </div>
 
-        <div id="settings-panel" class="settings-panel hidden">
+    <div id="settings-panel" class="settings-panel hidden">
+        <div class="settings-header">
             <h3>Configuration</h3>
-            
+            <button id="close-settings" class="close-btn">&times;</button>
+        </div>
+
+        <div class="config-row">
             <label>Date of Birth</label>
             <input type="date" id="dob-input">
+        </div>
+        <div class="config-row">
+            <label>Target Lifespan (Years)</label>
+            <input type="number" id="lifespan-input" min="1" max="150">
+        </div>
 
-            <label>Expected Lifespan (Years)</label>
-            <input type="number" id="lifespan-input" value="90" min="1" max="120">
+        <h4 style="margin-bottom: 10px;">Daily Activities (Avg. Hours)</h4>
+        <div id="activity-list">
+            </div>
 
-            <label>Avg Sleep (Hours/Day)</label>
-            <input type="number" id="sleep-input" value="8" min="0" max="23">
+        <div class="add-new-section">
+            <span style="font-size: 0.9rem; color: var(--text-secondary);">Add New Activity</span>
+            <div class="add-row">
+                <input type="text" id="new-act-name" placeholder="Activity Name">
+                <input type="number" id="new-act-hours" placeholder="Hrs" step="0.5" min="0" max="24">
+                <button id="add-btn" class="icon-btn">+</button>
+            </div>
+        </div>
 
-            <button id="save-btn">Save & Render</button>
+        <div id="save-container">
+            <p id="validation-msg" style="color: var(--c-eating); font-size: 0.9rem; margin: 0; text-align: center;"></p>
+            <button id="save-btn">Save & Render Grid</button>
         </div>
     </div>
+
     <script src="popup.js"></script>
 </body>
 </html>

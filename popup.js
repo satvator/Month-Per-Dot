@@ -1,175 +1,227 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Elements
+    // --- DOM Elements ---
     const grid = document.getElementById('life-grid');
     const settingsPanel = document.getElementById('settings-panel');
     const settingsBtn = document.getElementById('settings-btn');
+    const closeSettingsBtn = document.getElementById('close-settings');
     const saveBtn = document.getElementById('save-btn');
+    const validationMsg = document.getElementById('validation-msg');
+    
     const dobInput = document.getElementById('dob-input');
     const lifespanInput = document.getElementById('lifespan-input');
-    const sleepInput = document.getElementById('sleep-input');
-    const statPercent = document.getElementById('progress-percent');
-    const statAwake = document.getElementById('awake-left');
-
-    // Defaults
-    const DEFAULT_LIFESPAN = 90;
-    const DEFAULT_SLEEP = 8;
+    const activityListContainer = document.getElementById('activity-list');
     
-    // Toggle Settings
+    const newActName = document.getElementById('new-act-name');
+    const newActHours = document.getElementById('new-act-hours');
+    const addBtn = document.getElementById('add-btn');
+
+    // --- Data Model ---
+    // We now use an array for ordered rendering of blocks
+    let config = {
+        dob: "2000-01-01",
+        lifespan: 90,
+        // Initial set matching the reference image's vibe
+        activities: [
+            { id: 1, name: 'Sleep', hours: 8, color: 'var(--c-sleep)' },
+            { id: 2, name: 'Work/School', hours: 8, color: 'var(--c-work)' },
+            { id: 3, name: 'Eating', hours: 1.5, color: 'var(--c-eating)' },
+            { id: 4, name: 'Hygiene', hours: 1, color: 'var(--c-hygiene)' },
+            { id: 5, name: 'Commute/Chores', hours: 2, color: 'var(--c-commute)' }
+        ]
+    };
+
+    const colorPalette = [
+        'var(--c-sleep)', 'var(--c-work)', 'var(--c-eating)', 
+        'var(--c-hygiene)', 'var(--c-commute)', 'var(--c-chores)', 'var(--c-misc)'
+    ];
+
+    // --- Initialization ---
+    loadData();
+
+    // --- Event Listeners ---
     settingsBtn.addEventListener('click', () => {
+        renderSettingsUI(); // Refresh UI with current data
         settingsPanel.classList.remove('hidden');
     });
+    closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hidden'));
 
-    saveBtn.addEventListener('click', () => {
-        const config = {
-            dob: dobInput.value,
-            lifespan: parseInt(lifespanInput.value),
-            sleep: parseFloat(sleepInput.value)
-        };
-        localStorage.setItem('userConfig', JSON.stringify(config));
-        settingsPanel.classList.add('hidden');
-        renderGrid(config);
-    });
+    addBtn.addEventListener('click', addNewActivity);
+    saveBtn.addEventListener('click', saveAndRender);
 
-    // Initialize
-    loadAndRender();
 
-    function loadAndRender() {
-        const stored = localStorage.getItem('userConfig');
-        if (stored) {
-            const config = JSON.parse(stored);
-            // Populate inputs
+    // --- Core Functions ---
+
+    function loadData() {
+        chrome.storage.sync.get(['userConfigV2'], (result) => {
+            if (result.userConfigV2) {
+                config = result.userConfigV2;
+            }
+            // Set static inputs
             dobInput.value = config.dob;
             lifespanInput.value = config.lifespan;
-            sleepInput.value = config.sleep;
-            renderGrid(config);
-        } else {
-            // First time user: show settings
-            settingsPanel.classList.remove('hidden');
+            
+            // Initial Render
+            renderGrid();
+        });
+    }
+
+    // Renders the dynamic list in the settings panel
+    function renderSettingsUI() {
+        activityListContainer.innerHTML = ''; // Clear list
+        
+        config.activities.forEach((act, index) => {
+            const row = document.createElement('div');
+            row.className = 'activity-row';
+            row.innerHTML = `
+                <div class="color-preview" style="background: ${act.color}"></div>
+                <input type="text" value="${act.name}" data-idx="${index}" class="act-name-input">
+                <input type="number" value="${act.hours}" step="0.5" min="0" max="24" data-idx="${index}" class="act-hours-input">
+                <button class="icon-btn delete" data-idx="${index}">-</button>
+            `;
+            activityListContainer.appendChild(row);
+        });
+
+        // Add listeners to new delete buttons
+        document.querySelectorAll('.icon-btn.delete').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = e.target.dataset.idx;
+                config.activities.splice(idx, 1);
+                renderSettingsUI(); // Re-render list
+            });
+        });
+    }
+
+    function addNewActivity() {
+        const name = newActName.value.trim();
+        const hours = parseFloat(newActHours.value);
+
+        if (name && hours > 0) {
+            // Pick a color based on index
+            const color = colorPalette[config.activities.length % colorPalette.length];
+            config.activities.push({
+                id: Date.now(), // unique ID
+                name: name,
+                hours: hours,
+                color: color
+            });
+            // Reset inputs
+            newActName.value = '';
+            newActHours.value = '';
+            renderSettingsUI();
         }
     }
 
-    function renderGrid(config) {
-        grid.innerHTML = ''; // Clear existing
+    function saveAndRender() {
+        // 1. Update config object from inputs
+        config.dob = dobInput.value;
+        config.lifespan = parseInt(lifespanInput.value) || 90;
+        
+        // Update activity data from the rendered list inputs
+        const nameInputs = document.querySelectorAll('.act-name-input');
+        const hoursInputs = document.querySelectorAll('.act-hours-input');
+        
+        let totalDailyHours = 0;
+        config.activities.forEach((act, idx) => {
+            act.name = nameInputs[idx].value;
+            act.hours = parseFloat(hoursInputs[idx].value) || 0;
+            totalDailyHours += act.hours;
+        });
+
+        // 2. Validation
+        if (totalDailyHours > 24) {
+            validationMsg.textContent = `Total hours (${totalDailyHours}) exceeds 24!`;
+            return;
+        }
+        validationMsg.textContent = '';
+
+        // 3. Save to storage
+        chrome.storage.sync.set({ userConfigV2: config }, () => {
+            settingsPanel.classList.add('hidden');
+            renderGrid();
+        });
+    }
+
+
+    // --- The Main Rendering Logic ---
+    function renderGrid() {
+        grid.innerHTML = '';
         if (!config.dob) return;
 
         const dob = new Date(config.dob);
         const today = new Date();
-        const totalYears = config.lifespan;
-        const totalMonths = totalYears * 12;
-
-        // Calculate Age Components
+        const totalMonths = config.lifespan * 12;
+        
+        // Calculate Age in Months (Dots spent)
         let ageInMonths = (today.getFullYear() - dob.getFullYear()) * 12 + (today.getMonth() - dob.getMonth());
-        
-        // Exact stats calculation
-        const hoursInDay = 24;
-        const awakeRatio = (hoursInDay - config.sleep) / hoursInDay;
-        
-        // Stats: Awake Hours Remaining
-        // Total life hours - Hours lived so far
-        // Simplified estimate for the stats counter
-        const totalLifeHours = totalYears * 365.25 * 24;
-        const livedHours = (today - dob) / (1000 * 60 * 60);
-        const remainingHours = totalLifeHours - livedHours;
-        const remainingAwakeHours = Math.floor(remainingHours * awakeRatio);
-        
-        // Stats: % Elapsed
-        const percentLived = ((livedHours / totalLifeHours) * 100).toFixed(2);
-        
-        // Update Stats UI
-        statPercent.textContent = `${percentLived}%`;
-        statAwake.textContent = remainingAwakeHours.toLocaleString();
+        ageInMonths = Math.max(0, ageInMonths); // Safety
 
-        // Render Dots
+        const futureMonthsTotal = totalMonths - ageInMonths;
+
+        // --- Calculate Allocation Blocks ---
+        // We allocate the FUTURE dots based on the daily ratios.
+        let cumulativeDots = ageInMonths; // Start allocating after past dots
+        const allocationCheckpoints = [];
+
+        config.activities.forEach(act => {
+            const ratio = act.hours / 24;
+            // How many total future dots belong to this category?
+            const dotsForCategory = Math.round(futureMonthsTotal * ratio);
+            cumulativeDots += dotsForCategory;
+            
+            allocationCheckpoints.push({
+                endIndex: cumulativeDots,
+                color: act.color,
+                name: act.name
+            });
+        });
+
+        // --- Draw the Dots ---
         for (let i = 0; i < totalMonths; i++) {
             const dot = document.createElement('div');
             dot.classList.add('dot');
 
-            // Calculate Dot's exact date (approximate to 1st of that month)
-            const dotYear = dob.getFullYear() + Math.floor(i / 12);
-            const dotMonth = (dob.getMonth() + i) % 12;
-            const dotAge = Math.floor(i / 12);
+            // 1. Calculate Exact Age (Time Lapsed)
+            const yearsOld = Math.floor(i / 12);
+            const monthsOld = i % 12;
             
-            // Tooltip Text
-            const monthName = new Date(0, dotMonth).toLocaleString('default', { month: 'short' });
-            dot.dataset.tooltip = `Age ${dotAge}, ${monthName} ${dotYear}`;
+            // 2. Calculate Calendar Date
+            const dotDate = new Date(dob.getFullYear(), dob.getMonth() + i);
+            const monthName = dotDate.toLocaleString('default', { month: 'short' });
+            const yearNum = dotDate.getFullYear();
+
+            // 3. Build the Tooltip Header
+            // Format: "Age: 38 yrs 4 mos" (Cleaner than "Time Lapsed" for small UI)
+            let tooltipText = `⏳ Age: ${yearsOld}y ${monthsOld}m\n📅 Date: ${monthName} ${yearNum}`;
 
             if (i < ageInMonths) {
-                // Past
+                // --- PAST ---
                 dot.classList.add('past');
-            } else if (i === ageInMonths) {
-                // Current Month
-                dot.classList.add('current');
-                
-                // Calculate precise fill for current month
-                // We need days passed in CURRENT month vs Total days in CURRENT month
-                const currentMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
-                const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-                const daysInMonth = (nextMonthDate - currentMonthDate) / (1000 * 60 * 60 * 24);
-                const daysPassed = today.getDate();
-                
-                // The prompt asks to factor in awake time. 
-                // As discussed, the ratio is the same, but we conceptually respect the logic.
-                const pct = daysPassed / daysInMonth;
-                
-                // Create SVG Pie Chart for partial fill
-                const svg = createPieIcon(pct);
-                dot.appendChild(svg);
-                
+                tooltipText += "\n⚫ Status: Spent";
             } else {
-                // Future
-                dot.classList.add('future');
+                // --- FUTURE (Determine Block) ---
+                let allocated = false;
+                
+                // Check which activity block owns this dot
+                for (const checkpoint of allocationCheckpoints) {
+                    if (i < checkpoint.endIndex) {
+                        dot.style.backgroundColor = checkpoint.color;
+                        dot.classList.add('category-block');
+                        
+                        // Add Activity Name to Tooltip
+                        tooltipText += `\n🎨 Activity: ${checkpoint.name}`;
+                        allocated = true;
+                        break; 
+                    }
+                }
+                
+                // If not allocated, it's Free Will
+                if (!allocated) {
+                    tooltipText += "\n✨ Activity: Free Will";
+                }
             }
 
+            dot.dataset.tooltip = tooltipText;
             grid.appendChild(dot);
         }
-    }
-
-    // Helper: Create an SVG pie chart for the dot
-    function createPieIcon(percentage) {
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("width", "100%");
-        svg.setAttribute("height", "100%");
-        svg.setAttribute("viewBox", "0 0 32 32");
-        svg.style.transform = "rotate(-90deg)"; // Start from top
-
-        // If percentage is 0 or close to 0
-        if (percentage <= 0.01) return svg;
-
-        // If percentage is 100%
-        if (percentage >= 0.99) {
-            const circle = document.createElementNS(svgNS, "circle");
-            circle.setAttribute("cx", "16");
-            circle.setAttribute("cy", "16");
-            circle.setAttribute("r", "16");
-            circle.setAttribute("fill", "#e0e0e0"); // Past color
-            svg.appendChild(circle);
-            return svg;
-        }
-
-        // Calculate slice
-        // x = r + r * cos(theta)
-        // y = r + r * sin(theta)
-        // theta = 2 * PI * percentage
-        const r = 16;
-        const x = r + r * Math.cos(2 * Math.PI * percentage);
-        const y = r + r * Math.sin(2 * Math.PI * percentage);
-        
-        // SVG Path command for a sector
-        // M 16 16 (Move to center)
-        // L 32 16 (Line to right edge - start point because of rotation)
-        // A 16 16 0 (large-arc-flag) 1 (sweep-flag) x y
-        // Z (Close path)
-        
-        const largeArc = percentage > 0.5 ? 1 : 0;
-        
-        const path = document.createElementNS(svgNS, "path");
-        const d = `M 16 16 L 32 16 A 16 16 0 ${largeArc} 1 ${x} ${y} Z`;
-        
-        path.setAttribute("d", d);
-        path.setAttribute("fill", "#e0e0e0"); // Fill color
-        
-        svg.appendChild(path);
-        return svg;
     }
 });
